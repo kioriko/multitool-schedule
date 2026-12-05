@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f0f13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Расписание">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Расписание</title>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --panel: #1a1a22;
+    --card: #22222c;
+    --border: #2e2e3a;
+    --text: #f2f2f7;
+    --muted: #9a9aab;
+    --accent: #ff5cae;
+    --accent-text: #1a0010;
+    --ok: #4ade80;
+    --danger: #ff6b6b;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding-top: var(--safe-top);
+    display: flex; flex-direction: column;
+  }
+  header { padding: 18px 18px 6px; }
+  .eyebrow { color: var(--muted); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+  h1 { margin: 2px 0 0; font-size: 30px; letter-spacing: -.02em; }
+  main { flex: 1; overflow-y: auto; padding: 10px 18px 96px; -webkit-overflow-scrolling: touch; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 20px;
+    padding: 16px; margin-bottom: 12px;
+  }
+  .now-card { background: linear-gradient(160deg, #2a1b2a, var(--panel)); border-color: #4a2a3e; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .subject { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .time { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--card);
+          color: var(--muted); font-size: 12px; }
+  .pill.live { background: var(--accent); color: var(--accent-text); font-weight: 700; }
+  .bar { height: 6px; border-radius: 999px; background: #2f2f3c; margin-top: 14px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .4s; }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .lesson { display: flex; gap: 12px; align-items: center; background: var(--panel);
+            border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; }
+  .lesson.active { border-color: var(--accent); }
+  .lesson.past { opacity: .45; }
+  .lesson .t { width: 62px; flex: 0 0 62px; font-size: 13px; color: var(--muted);
+               font-variant-numeric: tabular-nums; }
+  .lesson .body { flex: 1; min-width: 0; }
+  .lesson .name { font-weight: 600; }
+  .lesson .where { font-size: 13px; color: var(--muted); }
+  .lesson .del { background: none; border: 0; color: var(--danger); font-size: 20px; padding: 4px 0 4px 10px; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+  .empty b { color: var(--text); display: block; margin-bottom: 6px; }
+  nav {
+    position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 10px calc(8px + var(--safe-bottom));
+    background: rgba(15,15,19,.92); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
+    display: flex; gap: 6px;
+  }
+  nav button {
+    flex: 1; background: none; border: 0; color: var(--muted); font-size: 12px;
+    padding: 8px 0 6px; border-radius: 14px; display: flex; flex-direction: column;
+    align-items: center; gap: 4px; font-family: inherit;
+  }
+  nav button .ico { font-size: 20px; line-height: 1; }
+  nav button.on { color: var(--accent); background: #1d1620; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; background: var(--panel);
+          border: 1px solid var(--border); color: var(--muted); font-size: 14px; }
+  .chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 700; }
+  .btn { display: block; width: 100%; border: 0; border-radius: 16px; padding: 15px;
+         font: 600 16px inherit; background: var(--accent); color: var(--accent-text); margin-top: 10px; }
+  .btn.ghost { background: var(--panel); color: var(--text); border: 1px solid var(--border); }
+  .btn.danger { background: transparent; color: var(--danger); border: 1px solid #4a2020; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  input, select {
+    width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 12px; padding: 13px; font: 16px inherit; -webkit-appearance: none;
+  }
+  input[type="time"] { width: 48%; display: inline-block; }
+  .two { display: flex; gap: 8px; }
+  .sheet {
+    position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none;
+    align-items: flex-end; z-index: 20;
+  }
+  .sheet.open { display: flex; }
+  .sheet .inner {
+    width: 100%; background: var(--bg); border-radius: 24px 24px 0 0; padding: 20px 18px calc(20px + var(--safe-bottom));
+    max-height: 92vh; overflow-y: auto; border-top: 1px solid var(--border);
+  }
+  .sheet h2 { margin: 0 0 16px; font-size: 20px; }
+  h2.section { font-size: 15px; color: var(--muted); font-weight: 600; margin: 22px 4px 10px; }
+  .hint { color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: var(--card); color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow" id="todayLabel">Сегодня</div>
+  <h1 id="pageTitle">Расписание</h1>
+</header>
+<main id="screen"></main>
+<nav>
+  <button data-tab="today" class="on"><span class="ico">◉</span>Сегодня</button>
+  <button data-tab="week"><span class="ico">▤</span>Неделя</button>
+  <button data-tab="settings"><span class="ico">⚙</span>Настройки</button>
+</nav>
+
+<div class="sheet" id="sheet">
+  <div class="inner">
+    <h2 id="sheetTitle">Урок</h2>
+    <div class="field">
+      <label>Предмет</label>
+      <input id="fSubject" placeholder="Русский язык" autocomplete="off">
+    </div>
+    <div class="two">
+      <div class="field" style="flex:1">
+        <label>Начало</label>
+        <input id="fStart" type="time" value="08:30">
+      </div>
+      <div class="field" style="flex:1">
+        <label>Конец</label>
+        <input id="fEnd" type="time" value="09:15">
+      </div>
+    </div>
+    <div class="field">
+      <label>Кабинет</label>
+      <input id="fRoom" placeholder="каб. 12" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>День</label>
+      <select id="fDay"></select>
+    </div>
+    <div class="field">
+      <label>Неделя</label>
+      <select id="fWeek">
+        <option value="all">Каждую неделю</option>
+        <option value="odd">Только чётная</option>
+        <option value="even">Только нечётная</option>
+      </select>
+    </div>
+    <button class="btn" id="saveLesson">Сохранить</button>
+    <button class="btn ghost" id="cancelLesson">Отмена</button>
+  </div>
+</div>
+
+<script>
+const STORE = 'mt_schedule_v1';
+const DAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+const DAYS_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const DOW = ['SU','MO','TU','WE','TH','FR','SA'];
+
+const defaults = { lessons: [], remind: 10 };
+let state = load();
+let tab = 'today';
+let editId = null;
+let editDay = 1;
+
+const $ = (id) => document.getElementById(id);
+const screenEl = $('screen');
+
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (raw && Array.isArray(raw.lessons)) {
+      return { lessons: raw.lessons, remind: Number(raw.remind) || 10 };
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(defaults));
+}
+function save() {
+  localStorage.setItem(STORE, JSON.stringify(state));
+}
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+function mins(t) {
+  if (!t) return 0;
+  const p = t.split(':');
+  return (+p[0]) * 60 + (+p[1] || 0);
+}
+function hhmm(m) {
+  m = Math.max(0, Math.round(m));
+  return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+}
+function isoWeek(d) {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  return Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+}
+function parityOk(week) {
+  if (!week || week === 'all') return true;
+  const odd = isoWeek(new Date()) % 2 === 1;
+  return week === 'odd' ? odd : !odd;
+}
+function todayNum() {
+  return (new Date().getDay() + 6) % 7 + 1;
+}
+function dayLessons(day) {
+  return state.lessons
+    .filter(l => l.day === day && parityOk(l.week))
+    .sort((a, b) => mins(a.start) - mins(b.start));
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+function render() {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const d = new Date();
+  const dateText = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  $('todayLabel').textContent = tab === 'today'
+    ? (DAYS[d.getDay() === 0 ? 6 : d.getDay() - 1] + ', ' + dateText)
+    : (tab === 'week' ? 'Неделя' : 'Настройки');
+  $('pageTitle').textContent = tab === 'week' ? 'Вся неделя' : (tab === 'settings' ? 'Настройки' : 'Расписание');
+
+  if (tab === 'today') renderToday();
+  if (tab === 'week') renderWeek();
+  if (tab === 'settings') renderSettings();
+}
+
+function renderToday() {
+  const now = new Date();
+  const cur = now.getHours() * 60 + now.getMinutes();
+  const lessons = dayLessons(todayNum());
+  if (!lessons.length) {
+    screenEl.innerHTML = `<div class="card empty"><b>На сегодня пусто</b>
+      Заполните расписание во вкладке «Неделя»<br>или добавьте урок прямо сейчас.
+      <button class="btn" onclick="addForToday()">+ Добавить урок</button></div>`;
+    return;
+  }
+  const active = lessons.find(l => cur >= mins(l.start) && cur < mins(l.end));
+  const next = lessons.find(l => mins(l.start) > cur);
+  let html = '';
+  if (active) {
+    const total = mins(active.end) - mins(active.start) || 1;
+    const passed = cur - mins(active.start);
+    const left = mins(active.end) - cur;
+    html += `<div class="card now-card">
+      <div class="row"><span class="pill live">Сейчас</span><span class="muted">до ${active.end}</span></div>
+      <div class="subject" style="margin-top:10px">${esc(active.subject)}</div>
+      <div class="muted" style="margin-top:4px">${active.start}–${active.end}${active.room ? ' · ' + esc(active.room) : ''}</div>
+      <div class="bar"><i style="width:${Math.min(100, Math.round(passed / total * 100))}%"></i></div>
+      <div class="muted" style="margin-top:8px">до конца ${left} мин</div>
+    </div>`;
+  } else if (next) {
+    const wait = mins(next.start) - cur;
+    html += `<div class="card now-card">
+      <div class="row"><span class="pill">Дальше</span><span class="muted">через ${wait} мин</span></div>
+      <div class="subject" style="margin-top:10px">${esc(next.subject)}</div>
+      <div class="muted" style="margin-top:4px">${next.start}–${next.end}${next.room ? ' · ' + esc(next.room) : ''}</div>
+    </div>`;
+  } else {
+    html += `<div class="card"><div class="row"><span class="pill">Уроки закончились</span></div>
+      <div class="muted" style="margin-top:8px">На сегодня всё. Хорошего вечера.</div></div>`;
+  }
+
+  const rest = lessons.filter(l => l !== active);
+  html += '<h2 class="section">Сегодня</h2><div class="list">';
+  for (const l of rest) {
+    const past = mins(l.end) <= cur;
+    html += `<div class="lesson ${past ? 'past' : ''}">
+      <div class="t">${l.start}<br>${l.end}</div>
+      <div class="body">
+        <div class="name">${esc(l.subject)}</div>
+        <div class="where">${l.room ? esc(l.room) : '&nbsp;'}${l.week !== 'all' ? ' · ' + (l.week === 'odd' ? 'чёт' : 'нечёт') : ''}</div>
+      </div>
+    </div>`;
+  }
+  html += '</div>';
+  screenEl.innerHTML = html;
+}
+
+function renderWeek() {
+  const today = todayNum();
+  let html = '';
+  for (let d = 1; d <= 7; d++) {
+    const lessons = dayLessons(d);
+    if (!lessons.length && d > 5) continue;
+    html += `<h2 class="section">${DAYS[d - 1]}${d === today ? ' · сегодня' : ''}</h2>`;
+    if (!lessons.length) {
+      html += `<div class="lesson" style="opacity:.6"><div class="body"><div class="where">Пусто</div></div>
+        <button class="del" style="color:var(--accent);font-size:22px" onclick="openLesson(null, ${d})">+</button></div>`;
+      continue;
+    }
+    html += '<div class="list">';
+    for (const l of lessons) {
+      html += `<div class="lesson">
+        <div class="t">${l.start}<br>${l.end}</div>
+        <div class="body">
+          <div class="name">${esc(l.subject)}</div>
+          <div class="where">${l.room ? esc(l.room) : '&nbsp;'}${l.week !== 'all' ? ' · ' + (l.week === 'odd' ? 'чёт' : 'нечёт') : ''}</div>
+        </div>
+        <button class="del" onclick="openLesson('${l.id}')">✎</button>
+      </div>`;
+    }
+    html += '</div>';
+  }
+  html += `<button class="btn" onclick="openLesson(null, ${today})">+ Добавить урок</button>`;
+  screenEl.innerHTML = html;
+}
+
+function renderSettings() {
+  const total = state.lessons.length;
+  screenEl.innerHTML = `
+    <div class="card">
+      <div class="row"><span>Уроков в расписании</span><span class="badge">${total}</span></div>
+      <div class="muted" style="margin-top:8px">Данные хранятся только на этом телефоне.</div>
+    </div>
+    <div class="field">
+      <label>Напоминать за (минут до урока)</label>
+      <input id="fRemind" type="number" min="0" max="60" value="${state.remind}">
+      <div class="hint" style="margin-top:8px">Действует в экспорте в Календарь: iPhone пришлёт уведомление сам.</div>
+    </div>
+    <button class="btn" onclick="exportICS()">Добавить в Календарь (.ics)</button>
+    <button class="btn ghost" onclick="exportJSON()">Сохранить копию (JSON)</button>
+    <button class="btn ghost" onclick="document.getElementById('importFile').click()">Загрузить копию</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none">
+    <button class="btn danger" onclick="clearAll()">Очистить расписание</button>
+    <p class="hint" style="margin-top:16px">Чтобы поставить на домашний экран: откройте сайт в Safari → «Поделиться» → «На экран Домой».</p>
+  `;
+  $('fRemind').addEventListener('change', e => {
+    state.remind = Math.max(0, Math.min(60, Number(e.target.value) || 0));
+    save();
+  });
+  $('importFile').addEventListener('change', importJSON);
+}
+
+function openLesson(id, day) {
+  editId = id || null;
+  editDay = day || todayNum();
+  const l = id ? state.lessons.find(x => x.id === id) : null;
+  $('sheetTitle').textContent = l ? 'Изменить урок' : 'Новый урок';
+  $('fSubject').value = l ? l.subject : '';
+  $('fStart').value = l ? l.start : '08:30';
+  $('fEnd').value = l ? l.end : '09:15';
+  $('fRoom').value = l ? (l.room || '') : '';
+  $('fDay').innerHTML = DAYS.map((d, i) => `<option value="${i + 1}">${d}</option>`).join('');
+  $('fDay').value = l ? l.day : editDay;
+  $('fWeek').value = l ? (l.week || 'all') : 'all';
+  $('sheet').classList.add('open');
+}
+function closeSheet() { $('sheet').classList.remove('open'); }
+
+$('saveLesson').addEventListener('click', () => {
+  const subject = $('fSubject').value.trim();
+  if (!subject) { $('fSubject').focus(); return; }
+  const start = $('fStart').value || '08:30';
+  let end = $('fEnd').value || hhmm(mins(start) + 45);
+  if (mins(end) <= mins(start)) end = hhmm(mins(start) + 45);
+  const data = {
+    subject, start, end,
+    room: $('fRoom').value.trim(),
+    day: Number($('fDay').value),
+    week: $('fWeek').value,
+  };
+  if (editId) {
+    Object.assign(state.lessons.find(l => l.id === editId), data);
+  } else {
+    state.lessons.push(Object.assign({ id: uid() }, data));
+  }
+  save();
+  closeSheet();
+  render();
+});
+$('cancelLesson').addEventListener('click', closeSheet);
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+
+function addForToday() { openLesson(null, todayNum()); }
+
+function exportICS() {
+  if (!state.lessons.length) { alert('Сначала добавьте уроки.'); return; }
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MultiTool//Schedule//RU',
+    'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+  ];
+  const now = new Date();
+  const stamp = now.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+
+  for (const l of state.lessons) {
+    const dayIdx = l.day - 1;
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const curIdx = (target.getDay() + 6) % 7;
+    let shift = (dayIdx - curIdx + 7) % 7;
+    target.setDate(target.getDate() + shift);
+    const interval = l.week === 'all' ? 1 : 2;
+    if (l.week && l.week !== 'all') {
+      const wantOdd = l.week === 'odd';
+      for (let k = 0; k < 2; k++) {
+        if ((isoWeek(target) % 2 === 1) === wantOdd) break;
+        target.setDate(target.getDate() + 7);
+      }
+    }
+    const y = target.getFullYear();
+    const m = String(target.getMonth() + 1).padStart(2, '0');
+    const d = String(target.getDate()).padStart(2, '0');
+    const dtStart = `${y}${m}${d}T${l.start.replace(':', '')}00`;
+    const dtEnd = `${y}${m}${d}T${l.end.replace(':', '')}00`;
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${l.id}@multitool-schedule`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART:${dtStart}`,
+      `DTEND:${dtEnd}`,
+      `RRULE:FREQ=WEEKLY;BYDAY=${DOW[target.getDay()]};INTERVAL=${interval}`,
+      `SUMMARY:${l.subject}`,
+      l.room ? `LOCATION:${l.room}` : null,
+      'BEGIN:VALARM',
+      `TRIGGER:-PT${state.remind}M`,
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${l.subject}`,
+      'END:VALARM',
+      'END:VEVENT'
+    );
+  }
+  lines.push('END:VCALENDAR');
+  const blob = new Blob([lines.filter(Boolean).join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'multitool-schedule.ics';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'schedule-backup.json';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!Array.isArray(data.lessons)) throw new Error('bad');
+      state = { lessons: data.lessons, remind: Number(data.remind) || 10 };
+      save();
+      render();
+      alert('Загружено уроков: ' + state.lessons.length);
+    } catch (err) {
+      alert('Не получилось прочитать файл.');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function clearAll() {
+  if (!confirm('Удалить всё расписание?')) return;
+  state = { lessons: [], remind: state.remind };
+  save();
+  render();
+}
+
+document.querySelectorAll('nav button').forEach(btn => {
+  btn.addEventListener('click', () => { tab = btn.dataset.tab; render(); });
+});
+
+render();
+setInterval(() => { if (tab === 'today') renderToday(); }, 30000);
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
