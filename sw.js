@@ -1,8 +1,12 @@
-const CACHE = 'mt-schedule-v1';
+const CACHE = 'mt-schedule-v2';
 const ASSETS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'skip') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
