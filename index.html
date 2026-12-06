@@ -162,6 +162,7 @@
   <button data-tab="today" class="on"><span class="ico">◉</span>Сегодня</button>
   <button data-tab="week"><span class="ico">▤</span>Неделя</button>
   <button data-tab="settings"><span class="ico">⚙</span>Настройки</button>
+  <button data-chat="1"><span class="ico">✉</span>Чат</button>
 </nav>
 
 <div class="sheet" id="sheet">
@@ -208,7 +209,8 @@
 
 <script>
 const STORE = 'mt_schedule_v1';
-const BUILD = 'v1.2';
+const BUILD = 'v1.3';
+const CHAT_URL = 'https://kioriko.github.io/multitool-chat/';
 const DAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
 const DAYS_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const DOW = ['SU','MO','TU','WE','TH','FR','SA'];
@@ -564,7 +566,14 @@ function clearAll() {
 }
 
 document.querySelectorAll('nav button').forEach(btn => {
-  btn.addEventListener('click', () => { tab = btn.dataset.tab; render(); });
+  btn.addEventListener('click', () => {
+    if (btn.dataset.chat) {
+      location.href = CHAT_URL;
+      return;
+    }
+    tab = btn.dataset.tab;
+    render();
+  });
 });
 
 render();
