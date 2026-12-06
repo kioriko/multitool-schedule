@@ -12,18 +12,39 @@
 <title>Расписание</title>
 <style>
   :root {
-    --bg: #0f0f13;
-    --panel: #1a1a22;
-    --card: #22222c;
-    --border: #2e2e3a;
-    --text: #f2f2f7;
-    --muted: #9a9aab;
-    --accent: #ff5cae;
-    --accent-text: #1a0010;
+    --bg: #0a0a0c;
+    --panel: #131316;
+    --card: #1a1a1f;
+    --border: #26262e;
+    --text: #e8e8ec;
+    --muted: #9090a0;
+    --accent: #00d4ff;
+    --accent-text: #04141a;
     --ok: #4ade80;
     --danger: #ff6b6b;
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  body.theme-light {
+    --bg: #f4f4f7;
+    --panel: #ffffff;
+    --card: #f7f7fa;
+    --border: #e0e0e8;
+    --text: #14141a;
+    --muted: #5d5d70;
+    --accent: #0b86c9;
+    --accent-text: #ffffff;
+    --danger: #d93a3a;
+  }
+  body.theme-neon {
+    --bg: #08060f;
+    --panel: #120d20;
+    --card: #191129;
+    --border: #2a2040;
+    --text: #f0ecff;
+    --muted: #9b91c4;
+    --accent: #57f2c9;
+    --accent-text: #05130f;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; }
@@ -41,7 +62,7 @@
     background: var(--panel); border: 1px solid var(--border); border-radius: 20px;
     padding: 16px; margin-bottom: 12px;
   }
-  .now-card { background: linear-gradient(160deg, #2a1b2a, var(--panel)); border-color: #4a2a3e; }
+  .now-card { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, var(--panel)), var(--panel)); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .subject { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
   .muted { color: var(--muted); font-size: 14px; }
@@ -49,7 +70,7 @@
   .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--card);
           color: var(--muted); font-size: 12px; }
   .pill.live { background: var(--accent); color: var(--accent-text); font-weight: 700; }
-  .bar { height: 6px; border-radius: 999px; background: #2f2f3c; margin-top: 14px; overflow: hidden; }
+  .bar { height: 6px; border-radius: 999px; background: var(--card); margin-top: 14px; overflow: hidden; }
   .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .4s; }
   .list { display: flex; flex-direction: column; gap: 8px; }
   .lesson { display: flex; gap: 12px; align-items: center; background: var(--panel);
@@ -62,11 +83,15 @@
   .lesson .name { font-weight: 600; }
   .lesson .where { font-size: 13px; color: var(--muted); }
   .lesson .del { background: none; border: 0; color: var(--danger); font-size: 20px; padding: 4px 0 4px 10px; }
+  .hw { margin-top: 5px; font-size: 13px; line-height: 1.35; color: var(--muted); }
+  .hw .tag { color: var(--accent); font-weight: 600; margin-right: 4px; }
+  .hw.done { text-decoration: line-through; opacity: .55; }
   .empty { text-align: center; color: var(--muted); padding: 30px 10px; }
   .empty b { color: var(--text); display: block; margin-bottom: 6px; }
   nav {
     position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 10px calc(8px + var(--safe-bottom));
-    background: rgba(15,15,19,.92); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
     display: flex; gap: 6px;
   }
   nav button {
@@ -75,7 +100,7 @@
     align-items: center; gap: 4px; font-family: inherit;
   }
   nav button .ico { font-size: 20px; line-height: 1; }
-  nav button.on { color: var(--accent); background: #1d1620; }
+  nav button.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
   .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .chip { flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; background: var(--panel);
@@ -84,14 +109,26 @@
   .btn { display: block; width: 100%; border: 0; border-radius: 16px; padding: 15px;
          font: 600 16px inherit; background: var(--accent); color: var(--accent-text); margin-top: 10px; }
   .btn.ghost { background: var(--panel); color: var(--text); border: 1px solid var(--border); }
-  .btn.danger { background: transparent; color: var(--danger); border: 1px solid #4a2020; }
+  .btn.danger { background: transparent; color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--border)); }
   .field { margin-bottom: 12px; }
   .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-  input, select {
+  input, select, textarea {
     width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--border);
     border-radius: 12px; padding: 13px; font: 16px inherit; -webkit-appearance: none;
   }
+  textarea { min-height: 78px; resize: vertical; line-height: 1.4; }
   input[type="time"] { width: 48%; display: inline-block; }
+  .theme-switch {
+    display: flex; gap: 3px; padding: 3px; border: 1px solid var(--border);
+    border-radius: 12px; background: var(--panel);
+  }
+  .theme-switch button {
+    flex: 1; border: 0; background: transparent; color: var(--muted);
+    font: inherit; font-size: 13px; padding: 10px 8px; border-radius: 9px;
+  }
+  .theme-switch button[aria-pressed="true"] {
+    background: var(--card); color: var(--text); box-shadow: inset 0 0 0 1px var(--border);
+  }
   .two { display: flex; gap: 8px; }
   .sheet {
     position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none;
@@ -142,6 +179,10 @@
       <input id="fRoom" placeholder="каб. 12" autocomplete="off">
     </div>
     <div class="field">
+      <label>Домашнее задание</label>
+      <textarea id="fHw" placeholder="Например: упр. 245, стр. 118"></textarea>
+    </div>
+    <div class="field">
       <label>День</label>
       <select id="fDay"></select>
     </div>
@@ -164,8 +205,9 @@ const DAYS = ['Понедельник','Вторник','Среда','Четве
 const DAYS_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const DOW = ['SU','MO','TU','WE','TH','FR','SA'];
 
-const defaults = { lessons: [], remind: 10 };
+const defaults = { lessons: [], remind: 10, theme: 'dark' };
 let state = load();
+document.body.className = 'theme-' + (state.theme || 'dark');
 let tab = 'today';
 let editId = null;
 let editDay = 1;
@@ -177,13 +219,22 @@ function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE) || 'null');
     if (raw && Array.isArray(raw.lessons)) {
-      return { lessons: raw.lessons, remind: Number(raw.remind) || 10 };
+      return { lessons: raw.lessons, remind: Number(raw.remind) || 10,
+               theme: raw.theme || 'dark' };
     }
   } catch (e) {}
   return JSON.parse(JSON.stringify(defaults));
 }
 function save() {
   localStorage.setItem(STORE, JSON.stringify(state));
+}
+function applyTheme(theme) {
+  state.theme = theme;
+  document.body.className = 'theme-' + theme;
+  document.querySelectorAll('#themeSwitch button').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.theme === theme));
+  });
+  save();
 }
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -219,6 +270,10 @@ function dayLessons(day) {
 }
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function hwLine(l) {
+  if (!l.hw) return '';
+  return `<div class="hw"><span class="tag">ДЗ:</span>${esc(l.hw).replace(/\n/g, '<br>')}</div>`;
 }
 
 function render() {
@@ -256,6 +311,7 @@ function renderToday() {
       <div class="row"><span class="pill live">Сейчас</span><span class="muted">до ${active.end}</span></div>
       <div class="subject" style="margin-top:10px">${esc(active.subject)}</div>
       <div class="muted" style="margin-top:4px">${active.start}–${active.end}${active.room ? ' · ' + esc(active.room) : ''}</div>
+      ${hwLine(active)}
       <div class="bar"><i style="width:${Math.min(100, Math.round(passed / total * 100))}%"></i></div>
       <div class="muted" style="margin-top:8px">до конца ${left} мин</div>
     </div>`;
@@ -265,6 +321,7 @@ function renderToday() {
       <div class="row"><span class="pill">Дальше</span><span class="muted">через ${wait} мин</span></div>
       <div class="subject" style="margin-top:10px">${esc(next.subject)}</div>
       <div class="muted" style="margin-top:4px">${next.start}–${next.end}${next.room ? ' · ' + esc(next.room) : ''}</div>
+      ${hwLine(next)}
     </div>`;
   } else {
     html += `<div class="card"><div class="row"><span class="pill">Уроки закончились</span></div>
@@ -280,6 +337,7 @@ function renderToday() {
       <div class="body">
         <div class="name">${esc(l.subject)}</div>
         <div class="where">${l.room ? esc(l.room) : '&nbsp;'}${l.week !== 'all' ? ' · ' + (l.week === 'odd' ? 'чёт' : 'нечёт') : ''}</div>
+        ${hwLine(l)}
       </div>
     </div>`;
   }
@@ -306,6 +364,7 @@ function renderWeek() {
         <div class="body">
           <div class="name">${esc(l.subject)}</div>
           <div class="where">${l.room ? esc(l.room) : '&nbsp;'}${l.week !== 'all' ? ' · ' + (l.week === 'odd' ? 'чёт' : 'нечёт') : ''}</div>
+          ${hwLine(l)}
         </div>
         <button class="del" onclick="openLesson('${l.id}')">✎</button>
       </div>`;
@@ -318,7 +377,15 @@ function renderWeek() {
 
 function renderSettings() {
   const total = state.lessons.length;
+  const pressed = (t) => state.theme === t ? 'true' : 'false';
   screenEl.innerHTML = `
+    <h2 class="section">Оформление</h2>
+    <div class="theme-switch" id="themeSwitch" role="group" aria-label="Тема">
+      <button type="button" data-theme="dark" aria-pressed="${pressed('dark')}">Тёмная</button>
+      <button type="button" data-theme="light" aria-pressed="${pressed('light')}">Светлая</button>
+      <button type="button" data-theme="neon" aria-pressed="${pressed('neon')}">Неон</button>
+    </div>
+    <div class="hint" style="margin:8px 4px 14px">Те же три палитры, что на сайте. Меняются только цвета — кнопки и размеры остаются.</div>
     <div class="card">
       <div class="row"><span>Уроков в расписании</span><span class="badge">${total}</span></div>
       <div class="muted" style="margin-top:8px">Данные хранятся только на этом телефоне.</div>
@@ -339,6 +406,9 @@ function renderSettings() {
     state.remind = Math.max(0, Math.min(60, Number(e.target.value) || 0));
     save();
   });
+  document.querySelectorAll('#themeSwitch button').forEach(btn => {
+    btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
+  });
   $('importFile').addEventListener('change', importJSON);
 }
 
@@ -351,6 +421,7 @@ function openLesson(id, day) {
   $('fStart').value = l ? l.start : '08:30';
   $('fEnd').value = l ? l.end : '09:15';
   $('fRoom').value = l ? (l.room || '') : '';
+  $('fHw').value = l ? (l.hw || '') : '';
   $('fDay').innerHTML = DAYS.map((d, i) => `<option value="${i + 1}">${d}</option>`).join('');
   $('fDay').value = l ? l.day : editDay;
   $('fWeek').value = l ? (l.week || 'all') : 'all';
@@ -367,6 +438,7 @@ $('saveLesson').addEventListener('click', () => {
   const data = {
     subject, start, end,
     room: $('fRoom').value.trim(),
+    hw: $('fHw').value.trim(),
     day: Number($('fDay').value),
     week: $('fWeek').value,
   };
@@ -383,6 +455,11 @@ $('cancelLesson').addEventListener('click', closeSheet);
 $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
 
 function addForToday() { openLesson(null, todayNum()); }
+
+function icsText(s) {
+  return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\\;')
+    .replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+}
 
 function exportICS() {
   if (!state.lessons.length) { alert('Сначала добавьте уроки.'); return; }
@@ -419,12 +496,13 @@ function exportICS() {
       `DTSTART:${dtStart}`,
       `DTEND:${dtEnd}`,
       `RRULE:FREQ=WEEKLY;BYDAY=${DOW[target.getDay()]};INTERVAL=${interval}`,
-      `SUMMARY:${l.subject}`,
-      l.room ? `LOCATION:${l.room}` : null,
+      `SUMMARY:${icsText(l.subject)}`,
+      l.room ? `LOCATION:${icsText(l.room)}` : null,
+      l.hw ? `DESCRIPTION:${icsText(l.hw)}` : null,
       'BEGIN:VALARM',
       `TRIGGER:-PT${state.remind}M`,
       'ACTION:DISPLAY',
-      `DESCRIPTION:${l.subject}`,
+      `DESCRIPTION:${icsText(l.subject + (l.hw ? ' — ДЗ: ' + l.hw : ''))}`,
       'END:VALARM',
       'END:VEVENT'
     );
@@ -457,7 +535,7 @@ function importJSON(e) {
     try {
       const data = JSON.parse(reader.result);
       if (!Array.isArray(data.lessons)) throw new Error('bad');
-      state = { lessons: data.lessons, remind: Number(data.remind) || 10 };
+      state = { lessons: data.lessons, remind: Number(data.remind) || 10, theme: state.theme };
       save();
       render();
       alert('Загружено уроков: ' + state.lessons.length);
@@ -471,7 +549,7 @@ function importJSON(e) {
 
 function clearAll() {
   if (!confirm('Удалить всё расписание?')) return;
-  state = { lessons: [], remind: state.remind };
+  state = { lessons: [], remind: state.remind, theme: state.theme };
   save();
   render();
 }
