@@ -201,6 +201,7 @@
 
 <script>
 const STORE = 'mt_schedule_v1';
+const BUILD = 'v1.1';
 const DAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
 const DAYS_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const DOW = ['SU','MO','TU','WE','TH','FR','SA'];
@@ -401,6 +402,7 @@ function renderSettings() {
     <input type="file" id="importFile" accept="application/json" style="display:none">
     <button class="btn danger" onclick="clearAll()">Очистить расписание</button>
     <p class="hint" style="margin-top:16px">Чтобы поставить на домашний экран: откройте сайт в Safari → «Поделиться» → «На экран Домой».</p>
+    <p class="hint" style="margin-top:6px">Версия ${BUILD}</p>
   `;
   $('fRemind').addEventListener('change', e => {
     state.remind = Math.max(0, Math.min(60, Number(e.target.value) || 0));
@@ -562,7 +564,17 @@ render();
 setInterval(() => { if (tab === 'today') renderToday(); }, 30000);
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !sessionStorage.getItem('swReloaded')) {
+      sessionStorage.setItem('swReloaded', '1');
+      location.reload();
+    }
+  });
+  navigator.serviceWorker.register('sw.js?v=2').then((reg) => {
+    setTimeout(() => reg.update().catch(() => {}), 1500);
+    if (reg.waiting) reg.waiting.postMessage('skip');
+  }).catch(() => {});
 }
 </script>
 </body>
